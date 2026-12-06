@@ -58,21 +58,47 @@ if [ "$current_mode" = "1" ]; then
 else
     current_mode=Enforcing;
 fi
+ui_print " ";
+ui_print " ";
 ui_print "- Current SELinux mode: $current_mode";
-ui_print "- Volume Up: Permissive";
-ui_print "- Volume Down: Enforcing";
+ui_print "- Volume Up: Enforcing";
+ui_print "- Volume Down: Permissive";
 while :; do
     event=$(getevent -lc 1 2>/dev/null);
     case "$event" in
-        *KEY_VOLUMEUP*DOWN*) mode=1; mode_name=Permissive; break;;
-        *KEY_VOLUMEDOWN*DOWN*) mode=0; mode_name=Enforcing; break;;
+        *KEY_VOLUMEUP*DOWN*) mode=0; mode_name=Enforcing; break;;
+        *KEY_VOLUMEDOWN*DOWN*) mode=1; mode_name=Permissive; break;;
     esac
 done
 patch_prop "$SELINUX_PROP_FILE" ro.bootimage.permissive "$mode";
 ui_print "- Selected SELinux mode: $mode_name";
 
+# Select the vendor implementation in the same boot ramdisk.
+current_vendor=$(file_getprop "$SELINUX_PROP_FILE" ro.longkernel.oneui);
+if [ "$current_vendor" = "1" ]; then
+    current_vendor="OneUI vendor";
+else
+    current_vendor="AOSP vendor";
+fi
+ui_print " ";
+ui_print " ";
+ui_print "- Current vendor mode: $current_vendor";
+ui_print "- Volume Up: OneUI Vendor";
+ui_print "- Volume Down: AOSP Vendor";
+while :; do
+    event=$(getevent -lc 1 2>/dev/null);
+    case "$event" in
+        *KEY_VOLUMEUP*DOWN*) vendor=1; vendor_name="OneUI vendor"; break;;
+        *KEY_VOLUMEDOWN*DOWN*) vendor=0; vendor_name="AOSP vendor"; break;;
+    esac
+done
+patch_prop "$SELINUX_PROP_FILE" ro.longkernel.oneui "$vendor";
+ui_print "- Selected vendor mode: $vendor_name";
+
 rm -f "$SPLITIMG/kernel_dtb";
 
+ui_print " ";
+ui_print " ";
 ui_print "- Installing Kernel";
 write_boot;
 
